@@ -1,0 +1,49 @@
+import { decodeCollectionItemsPage, decodeHomeSections, decodePersonalListPage } from "../contracts/v2/catalog.ts";
+import {
+    type CatalogFiltersRequest, type CatalogQueryRequest,
+    decodeCatalogFilters, decodeCatalogQueryPage,
+    decodeCatalogSearchCapabilities, decodeLibraryCollections, decodeLibrarySection, decodePersonalCollections,
+} from "../contracts/v2/discovery.ts";
+import type { RequestSpec } from "./http.ts";
+
+export interface CollectionPageRequest { readonly limit: number; readonly cursor?: string }
+function bounded(value: number | undefined, min: number, max: number): void {
+    if (value !== undefined && (!Number.isInteger(value) || value < min || value > max)) {
+        throw new RangeError("Discovery request number outside contract bounds");
+    }
+}
+function read<T>(path: `/${string}`, decode: (value: unknown) => T): RequestSpec<T> {
+    return { method: "GET", path, retry: "safe", decode };
+}
+function params(values: { readonly [key: string]: string | number | boolean | undefined }): string {
+    const entries = Object.entries(values).filter(([, v]) => v !== undefined);
+    return entries.length === 0 ? "" : "?" + entries.map(([k, v]) => encodeURIComponent(k) + "=" + encodeURIComponent(String(v))).join("&");
+}
+
+/** All operations are profile_scoped; callers send through session.call with profileScoped. */
+export const discoveryOperations = {
+    listPersonalItems: (source: "watchlist" | "favorites", page: CollectionPageRequest) => {
+        bounded(page.limit, 1, 200);
+        return read(`/${source}${params({ limit: page.limit, cursor: page.cursor, image_size: "small" })}`, decodePersonalListPage);
+    },
+    listLibrarySections: (libraryId: string, artwork: Readonly<Record<string, string>> = {}) =>
+        read(`/library/${encodeURIComponent(libraryId)}/sections${params({ image_size: "small", ...artwork })}`, decodeHomeSections),
+    getLibrarySectionItems: (libraryId: string, sectionId: string) =>
+        read(`/library/${encodeURIComponent(libraryId)}/sections/${encodeURIComponent(sectionId)}/items?image_size=small`, decodeLibrarySection),
+    getLibraryCollections: (libraryId: string) =>
+        read(`/library/${encodeURIComponent(libraryId)}/collections`, decodeLibraryCollections),
+    listCollections: () => read("/collections", decodePersonalCollections),
+    getLibraryCollectionItems: (libraryId: string, collectionId: string, page: CollectionPageRequest) => {
+        bounded(page.limit, 1, 200);
+        return read(`/library/${encodeURIComponent(libraryId)}/collections/${encodeURIComponent(collectionId)}/items${params({ limit: page.limit, cursor: page.cursor })}`, decodeCollectionItemsPage);
+    },
+    getCatalogFilters: (request: CatalogFiltersRequest) =>
+        read(`/catalog/filters${params(request)}`, decodeCatalogFilters),
+    // natural_idempotent: NativeHttp's existing safe-read retry applies to these POSTs too.
+    queryCatalogItems: (body: CatalogQueryRequest, artwork: Readonly<Record<string, string>> = {}): RequestSpec<ReturnType<typeof decodeCatalogQueryPage>> => {
+        bounded(body.limit, 1, 100);
+        bounded(body.seek, 0, 10000000);
+        return { method: "POST", path: `/catalog/query${params({ image_size: "small", ...artwork })}`, retry: "safe", body: { ...body }, decode: decodeCatalogQueryPage };
+    },
+    getCatalogSearchCapabilities: () => read("/catalog/search/capabilities", decodeCatalogSearchCapabilities),
+};

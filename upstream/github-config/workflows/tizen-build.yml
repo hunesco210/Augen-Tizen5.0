@@ -1,0 +1,130 @@
+name: Tizen Builds
+
+# CI gate: tests and a packaged .wgt on main pushes and pull requests.
+# Packages Auger.wgt with the Tizen SDK public distributor certificate (no
+# personal Samsung TV certificates or DUIDs) and uploads the auger-wgt artifact.
+# release.yml runs automatically after this workflow succeeds on main.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tizen-builds-${{ github.ref }}
+  # Main runs always finish, so every commit there gets a result release.yml can check.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # The UI suite is most of the run (about 2,400 tests, each file with its own browser, two files at a time), so it is split across
+  # parallel shards instead of one job growing toward its time limit (#646). `test` aggregates the shards into one gate check.
+  checks:
+    name: Typecheck, build, and native unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.11.1
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:native
+
+  ui:
+    name: Playwright UI tests (shard ${{ matrix.shard }}/3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.11.1
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Some UI tests read the staged package (dist/wgt), so each shard builds it first.
+      - run: npm run build
+      - run: node --test --test-concurrency=2 --test-timeout=60000 --test-shard=${{ matrix.shard }}/3 "test/ui/*.test.ts"
+
+  test:
+    name: All build and test checks
+    needs: [checks, ui]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify build, native, and UI shards passed
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          UI: ${{ needs.ui.result }}
+        run: |
+          echo "Typecheck, build, and native unit tests: ${CHECKS}; Playwright UI shards: ${UI}"
+          test "${CHECKS}" = success && test "${UI}" = success
+
+  package:
+    name: Package and sign .wgt
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.11.1
+          package-manager-cache: false
+      - run: npm ci
+
+      - name: Install the Tizen CLI
+        run: scripts/ci/install-tizen-cli.sh
+
+      - name: Create the signing profile
+        id: signing
+        run: scripts/ci/create-signing-profile.sh
+
+      - name: Require the public Tizen certificate
+        if: steps.signing.outputs.signing != 'public'
+        run: |
+          echo "::error::Public Tizen signing profile was not created."
+          exit 1
+
+      - name: Package and sign
+        run: |
+          scripts/build-wgt.sh
+          (cd dist && sha256sum Auger.wgt | tee Auger.wgt.sha256)
+
+      - name: Show the Tizen CLI log
+        if: failure()
+        run: find "${HOME}" -path '*cli/logs/cli.log' -exec tail -n 60 {} \;
+
+      - name: Upload the packaged .wgt
+        if: steps.signing.outputs.signing == 'public'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: auger-wgt
+          retention-days: 7
+          path: |
+            dist/Auger.wgt
+            dist/Auger.wgt.sha256
+          if-no-files-found: error
+
+      - name: Remove the signing certificates
+        if: always()
+        run: rm -rf "${RUNNER_TEMP}/tizen-signing" "${HOME}"/tizen-*data/profile "${HOME}"/tizen-*data/keystore

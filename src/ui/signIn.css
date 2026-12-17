@@ -1,0 +1,1189 @@
+/* Native sign-in and profile screens, 1920x1080, Chromium 108. */
+
+.signin {
+    box-sizing: border-box;
+    width: 1920px;
+    height: 1080px;
+    padding: 56px 88px 88px;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    background: var(--silo-background);
+    color: var(--silo-text);
+    font-family: var(--silo-font);
+}
+
+.signin *,
+.signin *::before,
+.signin *::after {
+    box-sizing: border-box;
+}
+
+.signin-screen {
+    max-width: 1744px;
+}
+
+.signin-screen-enter {
+    animation: silo-page-enter var(--silo-page) ease-out;
+}
+
+/* The Auger lockup, sized as SiloWordmarkView(width: 150): 150 wide in a 64-high row, contained. */
+.signin-wordmark {
+    display: block;
+    width: 150px;
+    height: 64px;
+    margin-bottom: 88px;
+    object-fit: contain;
+}
+
+.signin-title {
+    margin: 0 0 40px;
+    font-size: 66px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.signin-text {
+    max-width: 1300px;
+    margin: 0 0 24px;
+    font-size: 30px;
+    line-height: 1.45;
+    color: var(--silo-secondary);
+}
+
+.signin-error {
+    color: var(--silo-error-ink);
+}
+
+.signin-note {
+    color: var(--silo-text);
+}
+
+.signin-label {
+    display: block;
+    margin: 0 0 16px;
+    font-size: 23px;
+    color: var(--silo-secondary);
+}
+
+.signin-input {
+    display: block;
+    width: 1100px;
+    margin: 0 0 40px;
+    padding: 20px 28px;
+    border: 2px solid var(--silo-boundary);
+    border-radius: 12px;
+    background: var(--silo-surface);
+    color: var(--silo-text);
+    font: inherit;
+    font-size: 36px;
+    transition: border-color var(--silo-fast) ease-out;
+}
+
+.signin-actions {
+    margin-top: 24px;
+}
+
+.signin-button {
+    display: inline-block;
+    min-width: 200px;
+    margin: 0 24px 16px 0;
+    padding: 20px 32px;
+    border: 2px solid transparent;
+    border-radius: 40px;
+    background: var(--silo-elevated);
+    color: var(--silo-text);
+    font: inherit;
+    font-size: 23px;
+    font-weight: 600;
+    transition: background-color var(--silo-fast) ease-out, color var(--silo-fast) ease-out, border-color var(--silo-fast) ease-out;
+}
+
+.signin-input:focus {
+    outline: none;
+    border-color: #ffffff;
+    box-shadow: 0 0 0 2px #ffffff;
+}
+
+.signin-button:focus {
+    outline: none;
+    border-color: #ffffff;
+    background: #ffffff;
+    color: #000000;
+}
+
+/* The Apple TV first-run screens (MarqueeTVScreen, MarqueeTV, MarqueeControls, MarqueeFields), at
+   Apple's points times --silo-sf-cap-scale. Values marked "estimate" have no source constant (system defaults).
+   Text inherits the app's font family (SF Pro may not be shipped outside Apple platforms); only the
+   sign-in code is generic monospace, as MarqueeCodeTiles is monospaced. */
+
+/* MarqueeBackdrop (marqueeBackdrop.ts): one layer behind every sign-in screen, kept across them.
+   The light is drawn into a small canvas the compositor scales up; the tint fades in 0.6 s; the grain
+   is the source's 96-pixel tile at 48 points and 4.5% opacity, unfiltered. */
+.signin.signin-auth {
+    padding: 0;
+    background-color: #000000;
+}
+
+/* A platform stylesheet may set every element's font (the Samsung TV simulator adds
+   `*{font-family:SamsungOne;font-weight:600}`): sign-in text keeps the app's font, and each element
+   the weight its rule below gives it, else its parent's. */
+.signin.signin-auth {
+    font-weight: 400;
+}
+
+.signin-auth * {
+    font-family: inherit;
+    font-weight: inherit;
+}
+
+.marquee-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #000000;
+    pointer-events: none;
+}
+
+.marquee-backdrop-light {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.marquee-backdrop-tint,
+.marquee-backdrop-grain {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.marquee-backdrop-tint {
+    opacity: 0;
+    transition: opacity 600ms ease-in-out;
+}
+
+.marquee-backdrop-tint-on {
+    opacity: 1;
+}
+
+.marquee-backdrop-grain {
+    background-repeat: repeat;
+    background-size: 48px 48px;
+    image-rendering: pixelated;
+    opacity: 0.045;
+}
+
+/* MarqueeTVScreen: 90 x 60 padding over the .leading scrim; a 64-high top row, then the copy
+   (900 wide) and the card, centred in the rest of the height. */
+.signin-auth .signin-screen {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: 1920px;
+    max-width: none;
+    min-height: 1080px;
+    padding: 60px 90px;
+    background-image:
+        linear-gradient(to top, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 35%),
+        linear-gradient(to right, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.55) 30%, rgba(0, 0, 0, 0.2) 58%, rgba(0, 0, 0, 0.1) 80%, rgba(0, 0, 0, 0.3) 100%);
+}
+
+/* MarqueeScrimStyle.leading: its dark side is the leading edge, so a right-to-left screen darkens on the right. */
+.signin-auth .signin-screen[dir="rtl"] {
+    background-image:
+        linear-gradient(to top, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 35%),
+        linear-gradient(to left, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.55) 30%, rgba(0, 0, 0, 0.2) 58%, rgba(0, 0, 0, 0.1) 80%, rgba(0, 0, 0, 0.3) 100%);
+}
+
+/* SiloWordmarkView(width: 150) scaled to fit the 64-high top row: the 764x312 asset draws 150x61.
+   Here it sits in the row with no margin. */
+.signin-auth .signin-wordmark {
+    display: block;
+    flex: none;
+    width: 150px;
+    height: 64px;
+    margin: 0;
+    object-fit: contain;
+}
+
+.marquee-body,
+.signin-behind {
+    display: flex;
+    flex: 1 1 auto;
+}
+
+.signin-behind {
+    flex-direction: column;
+}
+
+.marquee-body {
+    align-items: center;
+}
+
+.marquee-copy {
+    flex: 0 0 900px;
+    width: 900px;
+}
+
+/* MarqueeTVStatusChip: 52 high, 22 medium; top right as the screen's accessory. */
+.marquee-chip {
+    display: flex;
+    align-items: center;
+    width: -webkit-fit-content;
+    width: fit-content;
+    max-width: 900px;
+    min-height: 52px;
+    padding: 0 22px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 26px;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(237, 237, 237, 0.62);
+    font-size: calc(22px * var(--silo-sf-cap-scale));
+    font-weight: 500;
+}
+
+.marquee-copy > .marquee-chip {
+    margin-bottom: 30px;
+}
+
+.signin-screen > .marquee-chip,
+.signin-behind > .marquee-chip {
+    position: absolute;
+    top: 66px;
+    inset-inline-end: 90px;
+}
+
+.marquee-chip .marquee-icon {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-inline-end: 14px;
+}
+
+.marquee-icon {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* MarqueeServerCard: mark 80 (corner 20), name 34 bold, address 23, padding 24, corner 30, gap 22. */
+.marquee-server-card {
+    display: flex;
+    align-items: center;
+    width: -webkit-fit-content;
+    width: fit-content;
+    max-width: 900px;
+    padding: 23px 24px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 30px;
+    background: linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.04)), rgba(255, 255, 255, 0.07);
+}
+
+.marquee-server-mark {
+    position: relative;
+    overflow: hidden;
+    flex: none;
+    width: 80px;
+    height: 80px;
+    margin-inline-end: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 20px;
+    background: linear-gradient(135deg, #eaa65c, #a8521d, #5e290d);
+    color: #fff6ea;
+    /* Apple draws this initial in its serif design; the app's own font family is used here. */
+    font-size: calc(43.2px * var(--silo-sf-cap-scale));
+    font-weight: 700;
+    line-height: 78px;
+    text-align: center;
+}
+
+/* showsInitial: false. Placeholder gradient #2B2D33 to #15171C; the rack is 0.42 of the 80 mark. */
+.marquee-server-mark.marquee-server-mark-rack {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(#2b2d33, #15171c);
+    color: rgba(237, 237, 237, 0.62);
+    font-size: 0;
+    line-height: 0;
+}
+
+.marquee-server-mark-rack .marquee-icon {
+    width: 33.6px;
+    height: 33.6px;
+    margin: 0;
+}
+
+/* AsyncImage, scaled to fill; the initial shows until it loads and stays if it fails. */
+.marquee-mark-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+}
+
+.marquee-mark-image.marquee-mark-loaded {
+    opacity: 1;
+}
+
+.marquee-server-names {
+    min-width: 0;
+    margin-inline-end: 22px;
+}
+
+.marquee-server-name,
+.marquee-server-address {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.marquee-server-name {
+    color: #ededed;
+    font-size: calc(34px * var(--silo-sf-cap-scale));
+    font-weight: 700;
+}
+
+.marquee-server-address {
+    margin-top: 2px;
+    color: rgba(237, 237, 237, 0.4);
+    font-size: calc(23px * var(--silo-sf-cap-scale));
+    font-weight: 400;
+    line-height: 28px;
+}
+
+/* MarqueeBadge: 18 semibold, kerning 0.8, uppercase, 2.1 x 18 high. */
+.marquee-badge {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 37.8px;
+    padding: 0 16.2px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 18.9px;
+    background: rgba(0, 0, 0, 0.45);
+    color: #ededed;
+    font-size: calc(18px * var(--silo-sf-cap-scale));
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+}
+
+.marquee-badge .marquee-icon {
+    width: 18px;
+    height: 18px;
+    margin-inline-end: 5px;
+    stroke-width: 2.6;
+}
+
+.marquee-badge-warning {
+    border-color: rgba(244, 200, 105, 0.35);
+    background: rgba(244, 200, 105, 0.08);
+    color: #f4c869;
+}
+
+/* The 88 heavy headline, kerning -2; 44 below the server card. SwiftUI sets no line height (the
+   font's own); Apple TV frames measure 106 between baselines, so 105.6px here. */
+.signin-auth .marquee-hero {
+    margin: 0;
+    color: #ededed;
+    font-size: calc(88px * var(--silo-sf-cap-scale));
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 105.6px;
+    white-space: pre-line;
+}
+
+.marquee-server-card + .marquee-hero {
+    margin-top: 44px;
+}
+
+/* TVServerNeedsSetupView: headline 52, body 26, error 20, actions 56. */
+[data-screen="needs-setup"] .marquee-server-card + .marquee-hero {
+    margin-top: 52px;
+}
+
+[data-screen="needs-setup"] .marquee-lead {
+    margin-top: 26px;
+    /* MarqueeTVBody lineSpacing(4) between the wrapped lines; a single line is 34px. */
+    line-height: 38px;
+}
+
+[data-screen="needs-setup"] .marquee-actions {
+    margin-top: 56px;
+}
+
+/* MarqueeTVBody: 28 regular, 34px line height. */
+.marquee-lead {
+    margin: 22px 0 0;
+    color: rgba(237, 237, 237, 0.62);
+    font-size: calc(28px * var(--silo-sf-cap-scale));
+    font-weight: 400;
+    line-height: 34px;
+}
+
+[data-screen="starting"] .marquee-lead,
+[data-screen="code"] .marquee-lead,
+[data-screen="ended"] .marquee-lead {
+    margin-top: 26px;
+    line-height: 35.5px;
+}
+
+/* MarqueeTVField: 84 high, corner 16, font 30, 30 inset, glyph gap 18; focus fills it white. */
+.marquee-field {
+    display: flex;
+    align-items: center;
+    width: 760px;
+    height: 84px;
+    margin-top: 40px;
+    padding: 0 30px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(237, 237, 237, 0.4);
+    font-size: calc(30px * var(--silo-sf-cap-scale));
+    font-weight: 400;
+    transition: transform var(--silo-fast) ease-out, background-color var(--silo-fast) ease-out;
+}
+
+.marquee-field .marquee-icon {
+    flex: none;
+    /* Glyph size: estimate for a symbol at the 30 field font. */
+    width: 30px;
+    height: 30px;
+    margin-inline-end: 18px;
+}
+
+.marquee-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #ededed;
+    font: inherit;
+    font-size: calc(30px * var(--silo-sf-cap-scale));
+    font-weight: 400;
+}
+
+.marquee-input::placeholder {
+    color: rgba(237, 237, 237, 0.4);
+}
+
+.marquee-field.signin-field-error {
+    border: 3px solid rgba(255, 105, 97, 0.75);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.marquee-field:focus-within {
+    border-color: transparent;
+    background: #ededed;
+    color: rgba(0, 0, 0, 0.45);
+    transform: scale(1.04);
+    box-shadow: 0 14px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* The error stroke stays while focused, as MarqueeTVField draws it over the white fill. */
+.marquee-field.signin-field-error:focus-within {
+    border-color: rgba(255, 105, 97, 0.75);
+}
+
+.marquee-field:focus-within .marquee-input {
+    color: #000000;
+}
+
+.marquee-field:focus-within .marquee-input::placeholder {
+    color: rgba(0, 0, 0, 0.4);
+}
+
+/* MarqueeErrorText: 24, error ink, under its control. Glyph gap: estimate. */
+.marquee-error {
+    display: flex;
+    align-items: flex-start;
+    width: 760px;
+    margin: 16px 0 0;
+    color: #ff6961;
+    font-size: calc(24px * var(--silo-sf-cap-scale));
+    font-weight: 400;
+}
+
+/* 20 below the body, as the whole margin after the shared error shorthand. */
+[data-screen="needs-setup"] .marquee-error {
+    width: 900px;
+    margin: 20px 0 0;
+    animation: needs-setup-error 0.2s ease-in-out;
+}
+
+@keyframes needs-setup-error {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.marquee-error .marquee-icon {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 3px 10px 0 0;
+}
+
+.signin-hint {
+    width: 760px;
+    margin: 16px 0 0;
+    color: rgba(237, 237, 237, 0.4);
+    font-size: calc(22px * var(--silo-sf-cap-scale));
+    font-weight: 400;
+}
+
+/* MarqueeButtonStyle: 76 high capsules, font 29, 40 inset; compact 0.75 high, 0.85 font, 0.7 inset.
+   Glass and primary rest as glass on tvOS; focus fills white and scales 1.06. */
+.signin-auth .marquee-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 76px;
+    min-width: 0;
+    margin: 0;
+    margin-inline-end: 22px;
+    padding: 0 40px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 38px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #ededed;
+    font-size: calc(29px * var(--silo-sf-cap-scale));
+    font-weight: 600;
+    white-space: nowrap;
+    transition: transform var(--silo-fast) ease-out, background-color var(--silo-fast) ease-out, color var(--silo-fast) ease-out;
+}
+
+.signin-auth .marquee-plain {
+    border-color: transparent;
+    background: transparent;
+    color: rgba(237, 237, 237, 0.62);
+    font-weight: 500;
+}
+
+.signin-auth .marquee-compact {
+    height: 57px;
+    padding: 0 28px;
+    border-radius: 28.5px;
+    font-size: calc(24.65px * var(--silo-sf-cap-scale));
+}
+
+.signin-auth .marquee-button:focus {
+    outline: none;
+    border-color: transparent;
+    background: #ededed;
+    color: #000000;
+    font-weight: 600;
+    transform: scale(1.06);
+    box-shadow: 0 14px 24px rgba(0, 0, 0, 0.5);
+}
+
+.signin-auth .marquee-button:disabled {
+    opacity: 0.45;
+}
+
+.marquee-button:last-child {
+    margin-inline-end: 0;
+}
+
+.marquee-button .marquee-icon {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    /* Label's glyph gap: estimate. */
+    margin-inline-end: 12px;
+}
+
+.marquee-button .marquee-spinner {
+    width: 0.9em;
+    height: 0.9em;
+    margin-inline-end: 10px;
+}
+
+.signin-auth .signin-toggle {
+    flex: none;
+    margin: 0;
+    margin-inline-start: 16px;
+}
+
+/* Apple TV frames: the button is 124 wide and its eye about 38; this eye spans 7/8 of its box. */
+/* TVLoginView disables show/hide unless the password or the button has focus (disabled: 0.45). */
+.signin-password-row:not(:focus-within) .signin-toggle {
+    opacity: 0.45;
+}
+
+.signin-toggle .marquee-icon {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+}
+
+.marquee-actions {
+    display: flex;
+    align-items: center;
+    margin-top: 40px;
+}
+
+/* One row when the labels fit the 900-wide copy column, else one button per line. */
+.marquee-actions-stack {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.marquee-actions-stack > .marquee-button {
+    margin-inline-end: 0;
+    margin-bottom: 22px;
+}
+
+.marquee-actions-stack > .marquee-button:last-child {
+    margin-bottom: 0;
+}
+
+[data-screen="starting"] .marquee-actions,
+[data-screen="code"] .marquee-actions,
+[data-screen="ended"] .marquee-actions {
+    /* shortcut: no nearby sign-in, fill its 24px gap and 26.4px hint row when discovery is implemented. */
+    margin-top: 98.4px;
+}
+
+.marquee-copy > .signin-toggle-row {
+    margin-top: 18px;
+}
+
+/* Protocol buttons and the 250-wide port field, 14 apart. */
+.signin-advanced {
+    display: flex;
+    align-items: center;
+    margin-top: 14px;
+}
+
+.signin-advanced .marquee-button {
+    margin-inline-end: 14px;
+}
+
+.signin-advanced .signin-port {
+    width: 250px;
+    margin-top: 0;
+}
+
+/* siloGlass is tvOS Liquid Glass (Glass.regular), a private renderer with no published values.
+   Paired Apple/Tizen frames of the code screen set this approximation: a backdrop blur with no
+   added saturation (saturating made the glass redder than Apple's), and over the server card's thin
+   fill a 4% white lift (Apple's glass reads 49,35,34 there; this gives 53,37,35). Resting glass and
+   primary buttons read as an 8% lift over their 8% fill (Sign in 44 over black, Auto 44, the dimmed
+   show-password 41,25,26). The blur amount is unmeasured, and the glass's specular edge is not drawn. */
+.marquee-card,
+.marquee-server-card,
+.signin-auth .marquee-glass:not(:focus),
+.signin-auth .marquee-primary:not(:focus) {
+    -webkit-backdrop-filter: blur(30px);
+    backdrop-filter: blur(30px);
+}
+
+.signin-auth .marquee-glass:not(:focus),
+.signin-auth .marquee-primary:not(:focus) {
+    background-image: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08));
+}
+
+/* MarqueeTVCard: 640 wide, padding 52, corner 40, over glass. */
+.marquee-card {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    width: 640px;
+    margin-inline-start: auto;
+    padding: 52px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 40px;
+    background: rgba(31, 31, 31, 0.72);
+    box-shadow: 0 24px 40px rgba(0, 0, 0, 0.55);
+    text-align: center;
+}
+
+/* Measured code-card rhythm compensates for the substitute font's advances. */
+[data-screen="code"] .marquee-card {
+    padding-top: 51px;
+    padding-bottom: 52.6px;
+}
+
+/* MarqueeTVCardSymbol: 112 glass circle, glyph at 0.46 of it. */
+.marquee-symbol {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 112px;
+    height: 112px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    color: #ededed;
+}
+
+.marquee-symbol .marquee-icon {
+    width: 51.52px;
+    height: 51.52px;
+    stroke-width: 1.6;
+}
+
+.marquee-symbol-warning {
+    color: #f4c869;
+}
+
+/* The approval's check: #30D158 at 140. */
+.marquee-symbol-success {
+    width: 140px;
+    height: 140px;
+    color: #30d158;
+}
+
+.marquee-symbol-success .marquee-icon {
+    width: 64.4px;
+    height: 64.4px;
+}
+
+.marquee-card-title {
+    margin: 34px 0 0;
+    color: #ededed;
+    font-size: calc(40px * var(--silo-sf-cap-scale));
+    font-weight: 700;
+}
+
+.marquee-card-text {
+    margin: 14px 0 0;
+    color: rgba(237, 237, 237, 0.62);
+    font-size: calc(24px * var(--silo-sf-cap-scale));
+    font-weight: 400;
+}
+
+/* The QR code: 360 with a 30 quiet zone on a white panel, corner 24. */
+.signin-qr-frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 420px;
+    height: 420px;
+    padding: 30px;
+    border-radius: 24px;
+    background: #ffffff;
+    box-shadow: 0 14px 24px rgba(0, 0, 0, 0.45);
+}
+
+.signin-qr {
+    display: block;
+    width: 360px;
+    height: 360px;
+}
+
+.signin-qr-missing {
+    margin: 0;
+    color: #000000;
+    font-size: calc(24px * var(--silo-sf-cap-scale));
+    font-weight: 400;
+}
+
+/* MarqueeCodeTiles: 72 bold monospaced, slashed zero, one line within 520. */
+.signin-code {
+    max-width: 520px;
+    margin: 33px 0 0;
+    letter-spacing: 1.25px;
+    color: #ededed;
+    direction: ltr;
+    font-family: monospace;
+    font-size: 72px;
+    font-variant-numeric: slashed-zero;
+    font-weight: 700;
+    line-height: 1.2;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.signin-typed-url {
+    display: -webkit-box;
+    margin: 18px 0 0;
+    overflow: hidden;
+    color: rgba(237, 237, 237, 0.62);
+    font-size: calc(24px * var(--silo-sf-cap-scale));
+    font-weight: 400;
+    line-height: 29px;
+    word-break: break-all;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.signin-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 24px;
+    color: rgba(237, 237, 237, 0.62);
+    font-size: calc(24px * var(--silo-sf-cap-scale));
+    font-weight: 400;
+}
+
+.signin-status .marquee-spinner {
+    margin-inline-end: 14px;
+}
+
+[data-screen="code"] .signin-status {
+    margin-top: 28px;
+    line-height: 32px;
+}
+
+[data-screen="code"] .signin-status .marquee-spinner {
+    width: 36px;
+    height: 36px;
+    /* The measured indicator extends 2px above and below the 32px text line. */
+    margin-top: -2px;
+    margin-bottom: -2px;
+}
+
+/* The activity indicator's size and stroke: estimate. */
+.marquee-spinner {
+    display: inline-block;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border: 3px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    opacity: 0.7;
+    animation: marquee-spin 900ms linear infinite;
+}
+
+.auger-loading-wordmark {
+    display: block;
+    width: 132px;
+    height: auto;
+    object-fit: contain;
+}
+
+.auger-startup-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    background: var(--silo-background);
+    color: var(--silo-text);
+    outline: none;
+}
+
+.auger-startup-splash .marquee-spinner {
+    width: 34px;
+    height: 34px;
+    border-width: 3.6px;
+}
+
+.signin-qr-frame .marquee-spinner {
+    width: 50px;
+    height: 50px;
+    color: rgba(0, 0, 0, 0.5);
+}
+
+@keyframes marquee-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Username and password, 20 apart, inside one 760 column. */
+.signin-fields {
+    width: 760px;
+    margin-top: 40px;
+}
+
+.signin-fields .marquee-field {
+    width: 100%;
+    margin-top: 0;
+}
+
+.signin-password-row {
+    display: flex;
+    align-items: center;
+    margin-top: 20px;
+}
+
+.signin-password-row .marquee-field {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* MarqueeShake: -8, 8, -6, 4, 0 over 0.07, 0.07, 0.07, 0.07, 0.09 s. */
+.signin-shake {
+    animation: signin-shake 370ms linear;
+}
+
+@keyframes signin-shake {
+    18.9% { transform: translateX(-8px); }
+    37.8% { transform: translateX(8px); }
+    56.8% { transform: translateX(-6px); }
+    75.7% { transform: translateX(4px); }
+    100% { transform: translateX(0); }
+}
+
+/* Measured tvOS cleartext alert; the material remains a CSS approximation. */
+.signin-behind {
+    opacity: 0.55;
+}
+
+.signin-auth .signin-alert .marquee-button,
+.profiles-flow .signin-alert .signin-button {
+    width: 250px;
+    height: 66px;
+    margin: 0;
+    padding: 0 32px;
+    border: 2px solid transparent;
+    border-radius: 40px;
+    background: var(--silo-selected);
+    font-size: calc(30px * var(--silo-sf-cap-scale));
+    font-weight: 600;
+    transform: none;
+    box-shadow: none;
+}
+
+.signin-auth .signin-alert .marquee-button:focus,
+.profiles-flow .signin-alert .signin-button:focus {
+    background: #ffffff;
+}
+
+/* The remember offer's plain buttons take the alert's ink; a failed save adds Continue without saving on its own row. */
+.profiles-flow .signin-alert .signin-button { min-width: 0; padding: 0 12px; color: #ededed; white-space: nowrap; font-size: calc(30px * var(--silo-sf-cap-scale)); font-weight: 600; }
+.profiles-flow .signin-alert .signin-button:focus { border-color: transparent; color: #000000; }
+.profiles-flow .signin-alert .signin-actions { flex-wrap: wrap; row-gap: 16px; }
+.profiles-flow .signin-alert [data-focus="continue-session"] { width: 100%; }
+.profiles-flow .signin-alert .signin-actions > [data-focus="refusal-ok"] { flex: 1; }
+.profiles-flow .signin-alert-text.signin-error { margin-bottom: 12px; color: #ff6961; }
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-gap: 24px;
+    margin: 0 0 40px;
+}
+
+.profiles-flow { position: relative; isolation: isolate; font-weight: 400; }
+.profiles-flow * { font-family: var(--silo-font); font-weight: inherit; }
+.profiles-flow::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,.2) 25%, rgba(0,0,0,.75) 55%, black 78%); }
+.profiles-flow .signin-screen { position: relative; z-index: 1; }
+.profiles-flow .signin-title { font-size: calc(48px * var(--silo-sf-cap-scale)); font-weight: 700; }
+.profiles-flow .signin-text { font-size: calc(26px * var(--silo-sf-cap-scale)); font-weight: 400; }
+.profiles-flow .signin-button { font-size: calc(28px * var(--silo-sf-cap-scale)); font-weight: 600; }
+.profile-picker.signin, .profile-loading.signin, .profile-error.signin, .profile-editor.signin { padding: 0; overflow: hidden; }
+.profile-picker [data-screen="profiles"], .profile-picker [data-screen="remember-profile"], .profile-picker [data-screen="profiles:signout"] { display: flex; flex-direction: column; width: 1920px; max-width: none; height: 1080px; padding: 120px 80px; }
+.profile-loading [data-screen="profiles-loading"] { display: flex; align-items: center; justify-content: center; width: 1920px; max-width: none; height: 1080px; background: var(--silo-background); }
+.profile-loading-body { display: flex; flex-direction: column; align-items: center; gap: 20px; outline: none; }
+.profile-loading-wordmark { display: block; width: 132px; height: auto; object-fit: contain; }
+.profile-loading-body .marquee-spinner { width: 34px; height: 34px; border-width: 3.6px; }
+.profile-loading-message { margin: 0; font-size: calc(22px * var(--silo-sf-cap-scale)); line-height: 27px; font-weight: 400; color: var(--silo-secondary); text-align: center; }
+.profile-error [data-screen="profiles-error"], .profile-error [data-screen="profiles:signout"] { display: flex; flex-direction: column; width: 1920px; max-width: none; height: 1080px; padding: 120px 80px; }
+.profile-error-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; min-height: 0; text-align: center; }
+.profile-error-main .signin-title { font-size: calc(36px * var(--silo-sf-cap-scale)); font-weight: 600; }
+.profile-error-main .signin-actions { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 0; }
+.profile-error-main .signin-button { margin: 0; font-size: calc(28px * var(--silo-sf-cap-scale)); line-height: 34px; font-weight: 600; }
+.profile-error-main .profile-error-secondary { min-width: 0; padding: 8px 20px; background: transparent; color: var(--silo-secondary); font-size: calc(26px * var(--silo-sf-cap-scale)); line-height: 32px; font-weight: 400; }
+.profile-error-main .profile-error-secondary:focus { background: var(--silo-text); color: var(--silo-background); border-color: transparent; }
+.profile-error-state { display: flex; flex-direction: column; align-items: center; gap: 24px; max-width: 1480px; text-align: center; }
+.profile-error-state .search-state-icon { display: block; width: 48px; height: 48px; margin: 0; color: var(--silo-error); }
+.profile-error-state .search-state-icon svg { display: block; width: 100%; height: 100%; }
+.profile-error-state .search-state-title { margin: 0; font-size: calc(36px * var(--silo-sf-cap-scale)); line-height: 44px; font-weight: 600; color: var(--silo-text); }
+.profile-error-state .search-state-description { margin: 0; padding: 0 60px; font-size: calc(26px * var(--silo-sf-cap-scale)); line-height: 32px; font-weight: 400; color: var(--silo-secondary); }
+.profile-picker .signin-wordmark, .profile-loading .signin-wordmark, .profile-error .signin-wordmark, .profile-editor .signin-wordmark { display: none; }
+.profile-picker-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
+.profile-picker-title { margin: 0; font-size: calc(64px * var(--silo-sf-cap-scale)); line-height: 76.8px; font-weight: 800; letter-spacing: -1.6px; text-align: center; }
+.profile-account { margin: 14px 0 0; height: 34px; font-size: calc(28px * var(--silo-sf-cap-scale)); line-height: 34px; font-weight: 400; color: rgba(237,237,237,.62); text-align: center; }
+.profile-picker .profile-grid { gap: 60px 44px; margin: 54px 0 0; justify-content: center; max-height: 620px; overflow-y: auto; padding: 30px 20px; }
+.profile-picker .profile-tile { display: flex; flex-direction: column; align-items: center; width: 240px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.profile-picker .profile-tile:focus { transform: none; border: 0; box-shadow: none; }
+.profile-picker .profile-tile:is(:active, [data-pressed]) { opacity: .8; }
+.profile-face { display: block; position: relative; isolation: isolate; width: 220px; height: 220px; transition: transform .32s ease-out, box-shadow .32s ease-out; border-radius: 50%; }
+.profile-face::after { content: ""; position: absolute; z-index: -1; inset: -12px; border: 6px solid #ededed; border-radius: 50%; opacity: 0; }
+.profile-tile:focus .profile-face { transform: scale(1.12); box-shadow: 0 20px 30px rgba(0,0,0,.6); }
+.profile-tile:focus .profile-face::after { opacity: 1; }
+.profile-avatar { display: inline-flex; align-items: center; justify-content: center; position: relative; overflow: hidden; border-radius: 50%; border: 1px solid rgba(255,255,255,.14); }
+.profile-avatar .navigation-avatar-fallback { font-size: 96px; line-height: 1; font-weight: 700; color: rgba(255,255,255,.95); }
+.profile-avatar-text .navigation-avatar-fallback { font-size: 110px; }
+.profile-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.profile-avatar img[hidden], .profile-avatar .navigation-avatar-fallback[hidden] { display: none; }
+.profile-picker .profile-name { margin-top: 26px; width: 240px; font-size: calc(30px * var(--silo-sf-cap-scale)); font-weight: 600; line-height: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgba(237,237,237,.62); transition: transform .32s ease-out; }
+.profile-picker .profile-tile:focus .profile-name { transform: translateY(18px); color: #ededed; }
+.profile-remembered { margin-top: 2px; font-size: calc(20px * var(--silo-sf-cap-scale)); font-weight: 400; line-height: 24px; color: rgba(237,237,237,.4); transition: transform .32s ease-out; }
+.profile-tile:focus .profile-remembered { transform: translateY(18px); }
+.profile-face .profile-lock { position: absolute; right: -4.48px; bottom: -4.48px; width: 56px; height: 56px; margin: 0; border-radius: 50%; background: #1c1c1e; box-shadow: inset 0 0 0 3.92px #000000; }
+.profile-face .profile-lock::before { content: ""; position: absolute; left: 19px; top: 27px; width: 18px; height: 13px; border: 0; border-radius: 3px; background: rgba(237,237,237,.75); }
+.profile-face .profile-lock::after { content: ""; position: absolute; left: 22px; top: 16px; width: 12px; height: 13px; border: 2.6px solid rgba(237,237,237,.75); border-bottom: 0; border-radius: 6px 6px 0 0; }
+.profile-child { position: absolute; right: -9px; top: -3.6px; height: 36px; padding: 0 13.5px; border-radius: 18px; background: white; color: black; font-size: calc(18px * var(--silo-sf-cap-scale)); line-height: 36px; font-weight: 800; letter-spacing: .4px; }
+.profile-add-circle { display: flex; position: relative; align-items: center; justify-content: center; width: 220px; height: 220px; border: 2px dashed rgba(255,255,255,.25); border-radius: 50%; color: rgba(237,237,237,.4); font-size: calc(66px * var(--silo-sf-cap-scale)); font-weight: 300; line-height: 1; transition: transform .32s ease-out; }
+.profile-add-circle::after { content: ""; position: absolute; inset: -14px; border: 6px solid #ededed; border-radius: 50%; opacity: 0; }
+.profile-add:focus .profile-add-circle { border-color: rgba(255,255,255,.7); background: rgba(255,255,255,.14); color: #ededed; transform: scale(1.12); }
+.profile-add:focus .profile-add-circle::after { opacity: 1; }
+.profile-footer { display: flex; justify-content: center; gap: 20px; }
+.profile-footer svg { width: 24px; height: 24px; flex-shrink: 0; }
+.profile-footer .signin-button, .profile-pin .pin-cancel { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 57px; min-width: 0; margin: 0; width: auto; padding: 10px 28px; border-radius: 32px; font-size: calc(24.65px * var(--silo-sf-cap-scale)); line-height: 30px; background: rgba(255,255,255,.08); }
+/* MarqueeButtonBody on tvOS: focus fills Color.siloOnSurface (#EDEDED) and draws black ink. This rule is more specific than .signin-button:focus, whose fill the resting glass background otherwise covers. */
+.profile-footer .signin-button:focus, .profile-pin .pin-cancel:focus { transform: scale(1.06); border-color: transparent; background: #ededed; color: #000000; }
+.profile-footer .signin-button { font-weight: 600; }
+.profile-pin .pin-cancel { font-weight: 500; }
+.profile-pin .pin-cancel:focus { font-weight: 600; }
+/* MarqueeButtonStyle animates focus on the same spring as the top bar, never pressed opacity. */
+.profile-footer .signin-button { transition: transform 320ms cubic-bezier(.3,.25,.2,1.02), background-color 320ms cubic-bezier(.3,.25,.2,1.02), color 320ms cubic-bezier(.3,.25,.2,1.02), box-shadow 320ms cubic-bezier(.3,.25,.2,1.02); }
+.profile-footer .signin-button:focus { box-shadow: 0 14px 48px rgba(0,0,0,.5); }
+.profile-footer .signin-button:is(:active, [data-pressed]) { opacity: .7; }
+.profile-editor [data-screen="profile-create"], .profile-editor [data-screen="profile-create:alert"] { display: flex; flex-direction: column; width: 1920px; max-width: none; height: 1080px; padding: 60px 80px 0; background: radial-gradient(circle 900px at center, rgba(255,255,255,.06), transparent), var(--silo-background); }
+.profile-create-heading { display: flex; flex-direction: column; gap: 4px; }
+.profile-create-title { margin: 0; font-size: calc(48px * var(--silo-sf-cap-scale)); line-height: 58px; font-weight: 600; letter-spacing: -.4px; }
+.profile-create-subtitle { margin: 0; font-size: calc(20px * var(--silo-sf-cap-scale)); line-height: 24px; font-weight: 400; color: rgba(255,255,255,.55); }
+.profile-create-header { display: flex; align-items: center; justify-content: space-between; }
+.profile-create-header .signin-button { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 48px; margin: 0; padding: 10px 20px; width: auto; font-size: calc(18px * var(--silo-sf-cap-scale)); line-height: 26px; font-weight: 500; }
+.profile-create-cancel-icon { flex: none; width: 15px; height: 15px; }
+.profile-create-cancel-icon svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+.profile-create-body { flex: 1; min-height: 0; display: flex; align-items: flex-start; gap: 80px; margin-top: 32px; }
+.profile-create-preview { width: 360px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 24px; padding-top: 8px; }
+.profile-create-preview-tile { display: flex; flex-direction: column; align-items: center; }
+.profile-create-preview .profile-name { width: 240px; margin-top: 26px; font-size: calc(30px * var(--silo-sf-cap-scale)); line-height: 36px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.profile-create-preview-hint { margin: 8px 0 0; font-size: calc(17px * var(--silo-sf-cap-scale)); line-height: 22px; font-weight: 400; color: rgba(255,255,255,.45); text-align: center; }
+.profile-create-controls { flex: 1; min-width: 0; height: 100%; overflow-y: auto; padding: 8px 16px 80px; }
+.profile-create-pin-hint { margin: 8px 0 0; font-size: calc(16px * var(--silo-sf-cap-scale)); line-height: 22px; font-weight: 400; color: rgba(255,255,255,.55); }
+.profile-create-switch { margin: 14px 0; }
+.profile-create-switch .signin-button { display: block; width: 100%; margin: 0; text-align: start; font-size: calc(20px * var(--silo-sf-cap-scale)); font-weight: 500; }
+.profile-create-switch-detail { margin: 6px 0 0; font-size: calc(16px * var(--silo-sf-cap-scale)); line-height: 22px; font-weight: 400; color: rgba(255,255,255,.55); }
+.profile-create-subheading { margin: 10px 0 8px; font-size: calc(22px * var(--silo-sf-cap-scale)); line-height: 27px; font-weight: 400; color: rgba(255,255,255,.55); }
+/* SiloPrimaryButtonStyle: focus springs; only the press fades over fastDuration. */
+.profile-editor [data-focus="create-submit"] { font-size: calc(28px * var(--silo-sf-cap-scale)); font-weight: 600; background: rgba(237,237,237,.72); color: #000; transition: opacity var(--silo-fast) ease-in-out, transform 320ms cubic-bezier(.3,.25,.2,1.02), background-color 320ms cubic-bezier(.3,.25,.2,1.02), box-shadow 320ms cubic-bezier(.3,.25,.2,1.02), border-color 320ms cubic-bezier(.3,.25,.2,1.02); }
+.profile-editor [data-focus="create-submit"][aria-disabled="true"] { opacity: .45; }
+.profile-editor [data-focus="create-submit"]:focus { transform: scale(1.055); background: #ededed; border-color: #fff; box-shadow: 0 0 6px 6px rgba(255,255,255,.36), 0 8px 48px rgba(237,237,237,.48); }
+.profile-editor [data-focus="create-submit"][aria-disabled="true"]:focus { opacity: .65; }
+.profile-editor [data-focus="create-submit"]:is(:active, [data-pressed]) { opacity: .8; }
+/* GhostChipButtonStyle keeps its focus scale even with Reduce Motion; pressing only dims it. */
+.profile-editor :is([data-focus="create-header-cancel"], [data-focus="shuffle-avatars"], [data-focus="libraries-retry"]) { background: rgba(255,255,255,.08); color: rgba(255,255,255,.75); border: 1px solid rgba(255,255,255,.22); transition: transform var(--silo-fast) ease-out, background-color var(--silo-fast) ease-out, color var(--silo-fast) ease-out, border-color var(--silo-fast) ease-out; }
+.profile-editor :is([data-focus="create-header-cancel"], [data-focus="shuffle-avatars"], [data-focus="libraries-retry"]):focus { transform: scale(1.04); background: #fff; color: #000; border-color: transparent; }
+.profile-editor :is([data-focus="create-header-cancel"], [data-focus="shuffle-avatars"], [data-focus="libraries-retry"]):is(:active, [data-pressed]) { opacity: .75; }
+.profile-editor .signin-input { font-size: calc(26px * var(--silo-sf-cap-scale)); font-weight: 400; }
+.profile-create-section > .signin-text { font-size: calc(15px * var(--silo-sf-cap-scale)); font-weight: 500; }
+.profile-library-options .signin-text { font-size: calc(22px * var(--silo-sf-cap-scale)); font-weight: 400; }
+.profile-create-section { margin-bottom: 32px; }
+.profile-create-section-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.profile-create-section-heading .profile-create-label { margin: 0; }
+.profile-create-section-heading .signin-button { min-width: 0; margin: 0; padding: 6px 14px; font-size: calc(18px * var(--silo-sf-cap-scale)); line-height: 24px; font-weight: 500; }
+.profile-create-label { margin: 0 0 10px; font-size: calc(13px * var(--silo-sf-cap-scale)); line-height: 16px; letter-spacing: 1.6px; font-weight: 600; text-transform: uppercase; color: rgba(255,255,255,.5); }
+.profile-style-row { display: flex; gap: 14px; }
+.profile-style-row .signin-button { min-width: 0; width: auto; margin: 0; padding: 14px 18px; font-size: calc(18px * var(--silo-sf-cap-scale)); line-height: 24px; font-weight: 500; }
+.profile-style-row [aria-pressed="true"] { background: rgba(255,255,255,.2); }
+.profile-preset-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+.profile-preset { display: flex; align-items: center; justify-content: center; height: 96px; border: 2px solid rgba(255,255,255,.12); border-radius: 18px; background: rgba(255,255,255,.04); padding: 2px; font-size: 0; transition: transform var(--silo-fast) ease-out; }
+.profile-preset .profile-avatar { width: 88px; height: 88px; border: 0; border-radius: 12px; }
+.profile-preset .navigation-avatar-fallback { font-size: 48px; }
+.profile-preset:focus, .profile-preset[aria-pressed="true"] { border-color: white; outline: none; }
+.profile-preset:focus { transform: scale(1.08); box-shadow: 0 0 16px rgba(255,255,255,.18); }
+.profile-library-options .signin-button:not([data-focus="libraries-retry"]), .profile-create-controls > .signin-button { display: block; width: 100%; margin: 14px 0; text-align: start; font-size: calc(20px * var(--silo-sf-cap-scale)); font-weight: 500; }
+.profile-editor [data-focus="libraries-retry"] { font-size: calc(18px * var(--silo-sf-cap-scale)); font-weight: 500; }
+/* PINEntryView and NumberPadButton on tvOS (silo-apple 97ecec1), in points as CSS pixels. The scrim is
+   the shared .profiles-flow::after (MarqueeScrim .ambient); the section adds the view's black 35%. */
+.profile-pin.signin { padding: 0; overflow: hidden; }
+.profile-pin .signin-wordmark { display: none; }
+.profile-pin [data-screen="pin"] { display: flex; align-items: center; justify-content: center; width: 1920px; max-width: none; height: 1080px; background: rgba(0,0,0,.35); }
+.pin-screen { display: flex; flex-direction: column; align-items: center; }
+.pin-header { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pin-header .profile-avatar { margin-bottom: 8px; border: 0; background: #0e0f12; }
+.pin-header .profile-avatar .navigation-avatar-fallback { font-size: 54.4px; font-weight: 600; color: #ededed; }
+.pin-header .profile-avatar-text .navigation-avatar-fallback { font-size: 72px; }
+.pin-name { max-width: 1744px; margin: 0; overflow: hidden; font-size: calc(38px * var(--silo-sf-cap-scale)); line-height: 45px; font-weight: 700; color: #ededed; white-space: nowrap; text-overflow: ellipsis; }
+.pin-dots { display: flex; gap: 28px; margin-top: 34px; }
+/* The 2.86 ring (26 × 0.11) is an inset shadow: Chromium rounds a border to whole pixels. */
+.pin-dot { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2.86px rgba(237,237,237,.7); }
+.pin-dot-filled { background: #ededed; box-shadow: inset 0 0 0 2.86px #ededed; }
+.pin-dots-error .pin-dot { background: #ff6961; box-shadow: inset 0 0 0 2.86px #ff6961; }
+/* MarqueeShake: -8, 8, -6, 4, 0 over 0.07, 0.07, 0.07, 0.07, 0.09 s. */
+.pin-status { display: flex; align-items: center; justify-content: center; min-height: 34px; margin-top: 18px; padding: 0 24px; font-size: calc(26px * var(--silo-sf-cap-scale)); line-height: 31px; font-weight: 400; color: rgba(237,237,237,.62); text-align: center; }
+.pin-status-error { color: #ff6961; }
+.pin-status .marquee-spinner { margin: 0; }
+.pin-pad { display: grid; grid-template-columns: repeat(3, 100px); grid-auto-rows: 100px; gap: 20px 24px; margin-top: 30px; }
+.pin-key-blank { width: 100px; height: 100px; }
+.pin-key { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 100px; height: 100px; padding: 0; border: 1px solid rgba(255,255,255,.1); border-radius: 50%; background: rgba(255,255,255,.13); color: #ededed; font: inherit; transition: transform var(--silo-fast) ease-out, background-color var(--silo-fast) ease-out, color var(--silo-fast) ease-out, border-color var(--silo-fast) ease-out; }
+.pin-key:focus { outline: none; border-color: transparent; background: #ededed; color: #000000; transform: scale(1.08); }
+/* PINEntryView.swift:355: a held key drops to 0.75 opacity. */
+.pin-key:is(:active, [data-pressed]) { opacity: .75; }
+.pin-key-digit { font-size: calc(44px * var(--silo-sf-cap-scale)); line-height: 52.36px; font-weight: 400; }
+.pin-key-letters { font-size: calc(12.32px * var(--silo-sf-cap-scale)); line-height: 14.66px; font-weight: 700; letter-spacing: 1.5px; opacity: .62; }
+.pin-key-delete { width: 38px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.8px; stroke-linecap: round; stroke-linejoin: round; }
+.profile-pin .pin-cancel { margin-top: 30px; }
+@media (prefers-reduced-motion: reduce) {
+    .profile-face, .profile-add-circle, .profile-preset { transition: none; }
+    .profile-footer .signin-button, .profile-editor .signin-button { transition: none; }
+    .profile-editor [data-focus="create-submit"]:focus, .profile-preset:focus { transform: none; }
+    .profile-tile:focus .profile-face, .profile-add:focus .profile-add-circle, .profile-footer .signin-button:focus, .profile-pin .pin-cancel:focus, .pin-key:focus { transform: none; }
+    .profile-picker .profile-name, .profile-remembered { transition: none; }
+}
+
+.profile-tile {
+    width: 100%;
+    min-width: 0;
+    min-height: 296px;
+    padding: 28px 24px;
+    border: 2px solid transparent;
+    border-radius: 18px;
+    background: var(--silo-surface);
+    color: var(--silo-text);
+    font: inherit;
+    text-align: center;
+    transition: transform var(--silo-fast) ease-out, border-color var(--silo-fast) ease-out;
+}
+
+.profile-tile:focus {
+    outline: none;
+    border-color: #ffffff;
+    transform: scale(1.05);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.profile-initial {
+    display: block;
+    width: 128px;
+    height: 128px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    background: var(--silo-elevated);
+    font-size: 64px;
+    font-weight: 700;
+    line-height: 128px;
+}
+
+.profile-name {
+    display: block;
+    font-size: calc(30px * var(--silo-sf-cap-scale));
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .signin {
+        scroll-behavior: auto;
+    }
+
+    .signin-shake,
+    .marquee-spinner {
+        animation: none;
+    }
+
+    .signin-auth .marquee-button:focus,
+    .marquee-field:focus-within {
+        transform: none;
+    }
+}

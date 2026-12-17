@@ -1,0 +1,18 @@
+#!/bin/sh
+# Installed by `npm ci` / `npm install` (the prepare script sets core.hooksPath).
+set -e
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed (brew install gitleaks); commit blocked." >&2
+  exit 1
+fi
+gitleaks git --staged --redact --no-banner
+if git diff --cached --quiet -- '*.ts' '*.js' '*.mjs' '*.json'; then
+  : # Nothing staged that the type check reads.
+elif [ -x node_modules/.bin/tsc ]; then
+  npm run --silent typecheck
+elif [ "${SKIP_PRECOMMIT_TYPECHECK:-0}" = "1" ]; then
+  echo "pre-commit: skipped typecheck (SKIP_PRECOMMIT_TYPECHECK=1)." >&2
+else
+  echo "pre-commit: node_modules/.bin/tsc is missing; run npm ci (or set SKIP_PRECOMMIT_TYPECHECK=1 to bypass)." >&2
+  exit 1
+fi

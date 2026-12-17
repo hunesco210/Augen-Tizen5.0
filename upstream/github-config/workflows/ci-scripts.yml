@@ -1,0 +1,98 @@
+name: CI Scripts and Guards
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  test:
+    name: API v2 guard and automation script tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Lint shell scripts with shellcheck
+        run: git ls-files -z '*.sh' .githooks/pre-commit | xargs -0 shellcheck
+      - name: Test the /api/v1 path guard
+        run: bash scripts/ci/check-no-api-v1.test.sh
+      - name: Block /api/v1 paths in the app and tests
+        run: bash scripts/ci/check-no-api-v1.sh
+      - name: Test the runtime import cycle check
+        run: node --test scripts/test-check-cycles.mjs
+      - name: Test the Markdown link guard
+        run: python3 scripts/ci/check-doc-links.test.py
+      - name: Check Markdown links and anchors
+        run: python3 scripts/ci/check-doc-links.py
+      - name: Install Ruff
+        run: pipx install "ruff==0.17.6"
+      - name: Check Python formatting
+        run: ruff format --check .
+      - name: Test the FEATURES.md open-issue guard
+        run: python3 scripts/ci/check-features-issues.test.py
+      - name: Check FEATURES.md issue references against open issues
+        # Live issue enumeration needs a token; skip untrusted fork PRs so a modified
+        # checker cannot exfiltrate private issue text via GH_TOKEN.
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${PR_BASE_REF}" = "${DEFAULT_BRANCH}" ]; then
+            printf '%s' "${PR_BODY}" > "${RUNNER_TEMP}/pr-body.md"
+            python3 scripts/ci/check-features-issues.py --closing-body-file "${RUNNER_TEMP}/pr-body.md"
+          else
+            python3 scripts/ci/check-features-issues.py
+          fi
+      - name: Test API v2 fixture sync
+        run: bash scripts/sync-apiv2-fixtures.test.sh
+      - name: Test parity drift report
+        run: python3 scripts/test-parity-drift.py
+      - name: Test release version selection
+        run: python3 scripts/test-release-version.py
+      - name: Test changelog generation
+        run: python3 scripts/test-generate-changelog.py
+      - name: Test the merge gate helper
+        run: python3 scripts/test-pr-gate.py
+      - name: Test the upstream blocker watcher
+        run: python3 scripts/test-check-upstream-blockers.py
+      - name: Test the S95C hardware probe runner
+        run: node --test scripts/test-run-s95c-probe.mjs
+      - name: Test setting the package version
+        run: |
+          cp app/config.xml "${RUNNER_TEMP}/config.xml"
+          for valid in 1.2.30 255.255.65535; do
+            scripts/ci/set-wgt-version.sh "${valid}" "${RUNNER_TEMP}/config.xml"
+            grep -q "<widget [^>]* version=\"${valid}\"" "${RUNNER_TEMP}/config.xml"
+            grep -q '<?xml version="1.0"' "${RUNNER_TEMP}/config.xml"
+          done
+          for bad in 1.2 01.2.3 1.02.3 1.2.03 256.0.0 1.256.0 1.0.65536; do
+            if scripts/ci/set-wgt-version.sh "${bad}" "${RUNNER_TEMP}/config.xml"; then
+              echo "::error::set-wgt-version.sh accepted ${bad}"
+              exit 1
+            fi
+          done
+      - name: Test Discord release embed payload
+        run: bash .github/scripts/discord-release-embed.test.sh
+      - name: Check user-facing PR release notes
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          printf '%s' "${PR_BODY}" > "${RUNNER_TEMP}/pr-body.md"
+          python3 scripts/generate-changelog.py check-pr --title "${PR_TITLE}" --body-file "${RUNNER_TEMP}/pr-body.md" \
+            ${BASE_SHA:+--base-sha "${BASE_SHA}"} ${HEAD_SHA:+--head-sha "${HEAD_SHA}"}

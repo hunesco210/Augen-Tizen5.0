@@ -1,0 +1,33 @@
+# Parity Decisions and Non-Obvious Contract Rules
+
+Deliberate divergences from `silo-apple`, owner layout decisions, and backend/security invariants that code alone does not explain.
+
+## Security and `/api/v2` boundaries
+
+- **Never echo server problem `detail` or `title` on TV error screens:** unlike Apple TV, server problem text can leak URLs, emails, or credentials onto a shared screen. Use local error strings and record the HTTP status in Diagnostics.
+- **Cold-start discovery gate:** offline snapshots may hydrate before discovery finishes, but never release recovered credentials or authenticated requests until public discovery confirms the saved `serverId`. Signed artwork URLs live in KeyManager (not `localStorage`) because they are bearer capabilities. Offline recovery polls `/api/v2` page reads rather than Apple's unversioned health endpoint.
+- **Non-idempotent mutations:** `NativeSession.call` replays after a 401 refresh only for GET by default, or when a spec sets `replayAfterRefresh: true`. Non-retryable mutation `RequestSpec`s bake an explicit `replayAfterRefresh: false` (or `true` for domain-identity playback start/replan/progress/stop) so spreading them into `call` cannot forget the policy (`test/native/repoInvariants.test.ts`).
+- **Non-atomic settings writes:** the settings contract has no cross-device batch transaction or conditional DELETE (e.g., Title Art "Apply to All Devices" is last-write-wins).
+- **Collection and personal list endpoints:**
+  - Collections query `POST /catalog/query` (`library_collection` / `user_collection`) because the membership endpoint omits `user_state.played`.
+  - Watchlist and Favorites read `GET /watchlist` and `GET /favorites` directly to preserve tiebreaking by item ID descending; list absence never proves non-membership.
+  - `GET /history` has an incompatible shape and is unused; History uses `POST /catalog/query` with `episode` in the query-only type.
+  - Section media filtering stays client-side because the server rejects query overlays on section sources; mixed-library Movies/Series slices hide Shuffle because server library scope includes other media.
+  - Person All sends `type: "video"` (locked by tests).
+  - Profile creation omits `requests_allowed` (rejected by pinned server).
+- **AI and Sync subtitles:**
+  - Held-request blocking covers every AI job for that file until answered or discarded (stricter than Apple's identical-request hold) to prevent duplicate billable jobs; `listStoredSubtitles` can omit unrecognized provider languages, so never map list indices to playback ordinals (`sync_key=stored-{id}` only).
+  - Subtitle Sync uses 3 s polling (5 min cap) without realtime events, floating video card, tab-open re-arming, or legacy fallback; retimed non-shown tracks rely on server `Cache-Control: private, no-cache`. Secondary sidecars decode on their own per-track timing origin (`timingOriginSeconds ?? 0`, matching `silo-server/internal/api/handlers/playback_v3.go:4960` and Apple TV `AetherPlaybackController.swift:940-952`) rather than inheriting the primary artifact's origin (#1077); AVPlay-rendered primary support remains gated off by default pending S95C clock/position verification.
+
+## Owner layout and product decisions
+
+- **Requests status detail hero clip (owner decision):** hero stays fixed at 810 px (`TVDetailLayout.heroHeight` + 120) so action rows clip at `y=810` matching Apple TV rather than expanding; no provisional page on first-read failure; Inter cap-scale / tracking / pill min-widths compensate for Inter setting narrower than SF Pro.
+- **Movie Details hero height:** uses `min-height: 690px` (deliberately expanding instead of Apple's fixed 690 px clip) so focused Play stays visible; empty Version/Audio/Subtitles readouts hide after load; `supportsHold = false` on tvOS.
+- **Search filter pill gap:** 80 px below the field matches Apple TV's one-row keyboard gap even though Samsung's keyboard opens elsewhere (#1018).
+- **HeroWash performance cap:** capped at two 960×540 canvas bitmaps for S95C raster speed; physical corners stay unmirrored in RTL matching Apple.
+- **Batch sizes and UX polish:** personal lists keep 24-card batches (vs Apple's 200); Sort direction keeps readable contrast; Filter traps focus in modal; catalog-card routes omit logos on Details loading frames matching Apple `Route.swift`; Person Born/Died uses numeric region-order dates matching Apple TV captures; Settings rail 50 px Server-to-Sign-Out gap is capture-derived; Settings `footerVideo` uses Android TV's key because Apple's mentions the Siri Remote.
+- **Product gates:** Audiobooks stay dark in production (`allowAudiobooks` unset); remote YouTube trailer cards stay hidden (`allowRemote = false`, #1072); Watch Party stays opt-in behind `silo.experimental.watchParty` until S95C mixed-client validation passes play/pause/seek/episode-switch and a 10 s drop recovering within 1 s (#54); Watch Party never polls and never focuses the code input on open (would pop Samsung IME).
+- **No fast-Up bar hand-back:** Apple TV hands an Up that reaches the top bar from a row below the first back to the first row (`silo-apple` `198a3e90`, `TVPageFocusBelowFirstRowKey`), because its lazy row stack can unload the rows above during a quick run of presses. Tizen builds every Home and Requests row zone before any key lands and moves Up one zone at a time (`src/ui/browseFocus.ts` `enterZone`), so the bar is only ever reached from the first row; `test/ui/home.test.ts` and `test/ui/requests.test.ts` lock that with a synchronous burst of held Up presses.
+- **English parity rule:** only adopt an Apple catalog key when its English matches Tizen's current English unless making an intentional parity change.
+- **Verify upstream wire schema before adding reads:** before enriching a UI surface with an extra network request (for example Watch Party Continue Together `next_up`), check both `silo-server`'s wire schema and `silo-apple`'s call sites; match upstream when it intentionally omits a read.
+- **Uniform `PlayRequest` metadata gating:** gate optional episode label metadata on `PlayRequest` (`airDate` and `episodeLabels`) through `labelsByAirDate(episodeLabels)` consistently across `playChoices`, `seriesPlayback`, `seriesLineFor`, and `readOnDeck` so non-dated series payloads stay unchanged (`nextEpisode` still carries `airDate` for the Up Next card's date/runtime subtitle, while `airDateLabel` gates label substitution on `labelsByAirDate`).

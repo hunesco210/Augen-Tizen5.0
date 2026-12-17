@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const EXPECTED_PRIVILEGES = [
+    "http://developer.samsung.com/privilege/productinfo",
+    "http://tizen.org/privilege/internet",
+    "http://tizen.org/privilege/tv.inputdevice",
+];
+const TMDB_LOGO_SHA256 = "8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c";
+
+test("the packaged app requires Tizen 8.0", () => {
+    const config = readFileSync(new URL("../../dist/wgt/config.xml", import.meta.url), "utf8");
+    assert.match(config, /<tizen:application\b[^>]*\brequired_version="8\.0"/);
+});
+
+test("the package requests only the three allowed privileges and enables hardware keys", () => {
+    for (const rel of ["../../app/config.xml", "../../dist/wgt/config.xml"]) {
+        const config = readFileSync(new URL(rel, import.meta.url), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+        const privilegeTags = Array.from(config.matchAll(/<tizen:privilege\b([^>]*)>/g));
+        const privileges = privilegeTags.map(match => {
+            const nameMatch = match[1]?.match(/\bname\s*=\s*(?:"([^"]+)"|'([^']+)')/);
+            assert.ok(nameMatch, `${rel} privilege tag must declare a quoted name attribute`);
+            return nameMatch[1] ?? nameMatch[2]!;
+        }).sort();
+        assert.deepEqual(privileges, EXPECTED_PRIVILEGES, `${rel} privilege list`);
+        assert.match(config, /<tizen:setting\b[^>]*\bhwkey-event\s*=\s*(?:"enable"|'enable')/, `${rel} enables hwkey-event`);
+    }
+});
+
+test("index.html loads Samsung webapis before the app bundle", () => {
+    for (const rel of ["../../app/index.html", "../../dist/wgt/index.html"]) {
+        const html = readFileSync(new URL(rel, import.meta.url), "utf8");
+        const webapisIndex = html.indexOf('<script src="$WEBAPIS/webapis/webapis.js"></script>');
+        const bundleIndex = html.indexOf('<script src="js/main.js"></script>');
+        assert.ok(webapisIndex >= 0, `${rel} loads $WEBAPIS/webapis/webapis.js`);
+        assert.ok(bundleIndex > webapisIndex, `${rel} loads js/main.js after webapis.js`);
+    }
+});
+
+test("the WGT stage ships the unmodified TMDB logo asset", () => {
+    for (const rel of ["../../app/third-party/tmdb-logo.svg", "../../dist/wgt/third-party/tmdb-logo.svg"]) {
+        const hash = createHash("sha256").update(readFileSync(new URL(rel, import.meta.url))).digest("hex");
+        assert.equal(hash, TMDB_LOGO_SHA256, `${rel} SHA-256`);
+    }
+});
+
+test("production startup keeps hidden audiobook code disabled", () => {
+    const main = readFileSync(new URL("../../src/main.ts", import.meta.url), "utf8");
+    const bootstrap = readFileSync(new URL("../../src/bootstrap.ts", import.meta.url), "utf8");
+    const platform = readFileSync(new URL("../../src/platform.ts", import.meta.url), "utf8");
+    assert.doesNotMatch(main, /\ballowAudiobooks\b/);
+    assert.doesNotMatch(bootstrap, /\ballowAudiobooks\b/);
+    assert.doesNotMatch(platform, /\ballowAudiobooks\b/);
+});
+
+test("the package allows generated artwork and its own player without relaxing scripts", () => {
+    const config = readFileSync(new URL("../../dist/wgt/config.xml", import.meta.url), "utf8");
+    const policy = config.match(/<tizen:content-security-policy>([^<]+)<\/tizen:content-security-policy>/)?.[1];
+    assert.ok(policy, "the package declares its content policy");
+    const directives = Object.fromEntries(policy.split(";").filter(part => part.trim()).map(part => {
+        const [name, ...sources] = part.trim().split(/\s+/);
+        return [name, sources];
+    }));
+    assert.deepEqual(directives, {
+        "default-src": ["*"],
+        "script-src": ["'self'"],
+        "style-src": ["'self'"],
+        "img-src": ["*", "data:"],
+        "object-src": ["'self'"],
+    });
+});
+
+test("build stamps staged config.xml and APP_VERSION from an exact release tag without dirtying app/config.xml", () => {
+    const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
+    const nodeModulesDir = dirname(dirname(dirname(fileURLToPath(import.meta.resolve("esbuild")))));
+    const workDir = mkdtempSync(join(tmpdir(), "auger-build-version-"));
+    try {
+        cpSync(join(repoRoot, "app"), join(workDir, "app"), { recursive: true });
+        mkdirSync(join(workDir, "scripts"), { recursive: true });
+        cpSync(join(repoRoot, "scripts", "build.mjs"), join(workDir, "scripts", "build.mjs"));
+        cpSync(join(repoRoot, "scripts", "catalog-files.ts"), join(workDir, "scripts", "catalog-files.ts"));
+        cpSync(join(repoRoot, "scripts", "check-cycles.mjs"), join(workDir, "scripts", "check-cycles.mjs"));
+        symlinkSync(join(repoRoot, "src"), join(workDir, "src"));
+        symlinkSync(nodeModulesDir, join(workDir, "node_modules"));
+        const buildScript = join(workDir, "scripts", "build.mjs");
+        const cleanEnv = Object.fromEntries(
+            Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
+        );
+        const gitEnv = {
+            ...cleanEnv,
+            GIT_CONFIG_GLOBAL: "/dev/null",
+            GIT_CONFIG_NOSYSTEM: "1",
+            GIT_AUTHOR_NAME: "Test",
+            GIT_AUTHOR_EMAIL: "test@example.com",
+            GIT_COMMITTER_NAME: "Test",
+            GIT_COMMITTER_EMAIL: "test@example.com",
+        };
+        const git = (...args: string[]) => execFileSync("git", args, { cwd: workDir, env: gitEnv, stdio: "ignore" });
+        const runBuild = () =>
+            execFileSync(process.execPath, [buildScript], {
+                cwd: workDir,
+                env: cleanEnv,
+                stdio: ["ignore", "ignore", "pipe"],
+            });
+
+        git("init", "--quiet", "--initial-branch=main");
+        git("commit", "--quiet", "--allow-empty", "-m", "chore: initial");
+        git("tag", "v0.11.0-rc.1");
+        git("tag", "v256.0.0");
+        runBuild();
+        assert.match(readFileSync(join(workDir, "dist", "wgt", "config.xml"), "utf8"), /<widget\b[^>]*\bversion="0\.0\.1"/);
+
+        git("tag", "v0.9.0");
+        git("tag", "v0.10.0");
+        runBuild();
+        const stagedConfig = readFileSync(join(workDir, "dist", "wgt", "config.xml"), "utf8");
+        assert.match(stagedConfig, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
+        assert.match(stagedConfig, /<widget\b[^>]*\bversion="0\.10\.0"/);
+        assert.match(readFileSync(join(workDir, "app", "config.xml"), "utf8"), /<widget\b[^>]*\bversion="0\.0\.1"/);
+        assert.match(readFileSync(join(workDir, "dist", "wgt", "js", "main.js"), "utf8"), /"0\.10\.0"/);
+
+        const sourceConfig = readFileSync(join(workDir, "app", "config.xml"), "utf8");
+        writeFileSync(
+            join(workDir, "app", "config.xml"),
+            sourceConfig.replace(/(<widget\b[^>]*\bversion=")[^"]+(")/, "$11.2.3$2"),
+        );
+        runBuild();
+        assert.match(readFileSync(join(workDir, "dist", "wgt", "config.xml"), "utf8"), /<widget\b[^>]*\bversion="1\.2\.3"/);
+    } finally {
+        rmSync(workDir, { recursive: true, force: true });
+    }
+});

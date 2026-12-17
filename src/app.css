@@ -1,0 +1,37 @@
+html,
+body {
+    margin: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: transparent;
+    font-family: var(--silo-font);
+}
+
+#screen {
+    width: 1920px;
+    height: 1080px;
+}
+
+.app-exit {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.8);
+    color: var(--silo-text);
+}
+
+.app-exit-panel {
+    max-width: 1200px;
+    padding: 64px;
+    border: 1px solid var(--silo-hairline);
+    border-radius: 18px;
+    background: var(--silo-elevated);
+    animation: silo-page-enter var(--silo-page) ease-out;
+}
